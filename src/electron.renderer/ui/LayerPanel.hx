@@ -26,14 +26,14 @@ class LayerPanel {
 	public static function groupName(type:ldtk.Json.LayerType):String {
 		return switch type {
 			case Entities: "Entities";
-			case IntGrid: "IntGrids";
-			case Tiles, AutoLayer: "Walls";
+			case IntGrid, Tiles, AutoLayer: "Walls";
 		}
 	}
 
 	public function groupRows() {
 		var layers = editor.jLayerList;
-		for(name in ["Entities", "IntGrids", "Walls"]) {
+		// Select all terrain rows in one pass so interleaved types keep project order.
+		for(name in ["Entities", "Walls"]) {
 			var rows = layers.children('li.layer[data-group="$name"]');
 			if( rows.length==0 )
 				continue;
@@ -42,7 +42,7 @@ class LayerPanel {
 			var header = new J('<li class="layerGroup"><button type="button"><span class="label"></span><span class="current"></span><span class="count"></span></button></li>');
 			var button = header.find("button");
 			header.attr("data-group",name);
-			button.find(".label").text(name);
+			button.find(".label").text(name=="Walls" ? "IntGrids + Walls" : name);
 			button.find(".count").text(Std.string(rows.length));
 			button.find(".current").text(rows.filter(".active").find(".name").text());
 			header.appendTo(layers);

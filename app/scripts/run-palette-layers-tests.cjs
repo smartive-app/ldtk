@@ -83,6 +83,9 @@ async function test(win) {
     if (!td.isAtlasLoaded()) throw Error('Missing fixture image');
     const tiles=defs.createLayerDef(type.Tiles,'Stone');
     tiles.gridSize=8; tiles.tilesetDefUid=td.uid;
+    // createLayerDef prepends layers. Put IntGrids on both sides of the tiles.
+    const mask=defs.createLayerDef(type.IntGrid,'Mask');
+    mask.addIntGridValue(0x5b7999,'Solid');
     const auto=defs.createLayerDef(type.AutoLayer,'Outline');
     auto.gridSize=terrain.gridSize; auto.autoSourceLayerDefUid=terrain.uid; auto.tilesetDefUid=td.uid;
     const extra=defs.createLayerDef(type.Entities,'Effects');
@@ -97,6 +100,7 @@ async function test(win) {
     const e=f.editor();
     e.selectLayerInstance(e.get_curLevel().getLayerInstance(entity.uid),false);
     return {entity:entity.uid,extra:extra.uid,tiles:tiles.uid,auto:auto.uid,td:td.uid,
+      terrain:terrain.uid,mask:mask.uid,
       crawler:defs.entities[defs.entities.length-1].uid,order:defs.layers.map(ld=>ld.uid)};
   },path.join(tmp,'Palette.ldtk'));
   await waitFor('document.querySelectorAll(".palette.entities li.entity").length===501');
@@ -105,10 +109,15 @@ async function test(win) {
     [g.dataset.group,Number(g.querySelector('.count').textContent),g.querySelector('button').getAttribute('aria-expanded')]));
   const click = selector => run(s=>{document.querySelector(s).click();}, selector);
   const walls = '#layers .layerGroup[data-group="Walls"] button';
-  assert.deepEqual(await groups(),[['Entities',2,'true'],['IntGrids',1,'true'],['Walls',2,'true']]);
-  assert.deepEqual(await run(()=>Array.from(document.querySelectorAll('#layers .layer[data-group="Walls"]'),l=>Number(l.getAttribute('uid')))),ids.order.filter(i=>i===ids.tiles||i===ids.auto));
+  const wallOrder=()=>run(()=>Array.from(document.querySelectorAll('#layers .layer[data-group="Walls"]'),l=>Number(l.getAttribute('uid'))));
+  const expected=[ids.auto,ids.mask,ids.tiles,ids.terrain];
+  assert.deepEqual(ids.order.filter(i=>i!==ids.entity && i!==ids.extra),expected);
+  assert.deepEqual(await groups(),[['Entities',2,'true'],['Walls',4,'true']]);
+  assert.deepEqual(await wallOrder(),expected);
+  await click('#layers .layer[uid="'+ids.mask+'"]');
+  assert.equal(await ev('projectCompatibilityFixture.editor().curLayerDefUid'),ids.mask);
+  assert.deepEqual(await wallOrder(),expected);
   await click(walls);
-  await click('#layers .layerGroup[data-group="IntGrids"] button');
   assert.equal(await ev('$("#layers .layer:visible").length'),2);
   assert.deepEqual(await ev('projectCompatibilityFixture.editor().project.defs.layers.map(l=>l.uid)'),ids.order);
   const added=await run(()=>{
@@ -118,17 +127,19 @@ async function test(win) {
     return ld.uid;
   });
   await ready();
-  assert.deepEqual((await groups())[2],['Walls',3,'false']);
+  assert.deepEqual((await groups())[1],['Walls',5,'false']);
+  assert.deepEqual(await wallOrder(),[added,...expected]);
   await run(uid=>{
     const e=projectCompatibilityFixture.editor(),defs=e.project.defs;
     defs.removeLayerDef(defs.layers.find(ld=>ld.uid===uid));
     e.ge.emit(__ldtk.enums.GlobalEvent.LayerDefRemoved(uid));
   },added);
   await ready();
-  assert.deepEqual((await groups())[2],['Walls',2,'false']);
+  assert.deepEqual((await groups())[1],['Walls',4,'false']);
+  assert.deepEqual(await wallOrder(),expected);
   await click('#layers .layer[uid="'+ids.extra+'"]');
   assert.equal(await ev('projectCompatibilityFixture.editor().curLayerDefUid'),ids.extra);
-  console.log('PASS group counts, independent collapse, add/remove, layer selection and project order');
+  console.log('PASS interleaved AutoLayer, IntGrid, Tiles, IntGrid order, collapse, selection, add/remove');
 
   const query = text => run(q=>{
     const input=document.querySelector('#mainPaletteWrapper input.quickSearch');
@@ -192,7 +203,8 @@ async function test(win) {
     f.install(p);
   });
   await ready();
-  assert.deepEqual((await groups())[2],['Walls',2,'false']);
+  assert.deepEqual((await groups())[1],['Walls',4,'false']);
+  assert.deepEqual(await wallOrder(),expected);
   assert.equal((await size()).w,large.w);
   assert.equal((await size()).h,large.h);
   console.log('PASS native edge drags, viewport constraints and restored settings',large,small);

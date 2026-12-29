@@ -1,3 +1,10 @@
+# 1.0.53
+
+## Wspólna lista IntGrids + Walls
+
+- Warstwy IntGrid, Tiles i AutoLayer są teraz w jednej zwijanej grupie **IntGrids + Walls**. Na liście zachowują kolejność z projektu, także gdy te typy występują na przemian.
+- Entities pozostaje osobną grupą. Zmiana dotyczy tylko panelu i nie modyfikuje kolejności rysowania na mapie ani plików projektu.
+
 # 1.0.52
 
 ## Wyszukiwanie w paletach i wygodniejszy panel warstw

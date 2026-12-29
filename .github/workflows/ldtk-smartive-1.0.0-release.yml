@@ -129,7 +129,7 @@ jobs:
 
   entity-runtime:
     # Electron 24 needs Intel for WebGL in the hosted macOS GUI tests.
-    # The universal build runs separately on Apple Silicon after both gates.
+    # Each suite gets its own renderer and worktree. All six jobs gate packaging.
     needs: prepare
     if: needs.prepare.outputs.should_release == 'true'
     runs-on: ${{ matrix.os }}
@@ -137,6 +137,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-26-intel]
+        suite: [notes, camera, compatibility]
     # Include the historical-editor compatibility gate before packaging.
     # Individual native suite deadlines remain unchanged.
     timeout-minutes: 35
@@ -153,67 +154,67 @@ jobs:
         working-directory: app
         run: npm install --no-audit --no-fund
       - name: Graphic export PNG and SVG native regression (Linux)
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && matrix.suite == 'notes'
         working-directory: app
         run: xvfb-run -a -s "-screen 0 1600x1100x24" node scripts/run-graphic-export-tests.cjs
       - name: World editor notes native regression (Linux)
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && matrix.suite == 'notes'
         working-directory: app
         run: xvfb-run -a -s "-screen 0 1600x1100x24" npm run test:notes
       - name: World editor notes native regression (macOS Intel)
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && matrix.suite == 'notes'
         working-directory: app
         run: npm run test:notes
       - name: Unity camera preview real Electron regression
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && matrix.suite == 'camera'
         working-directory: app
         run: xvfb-run -a -s "-screen 0 1600x1100x24" npm run test:camera-preview
       - name: Unity camera preview real Electron regression (macOS Intel)
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && matrix.suite == 'camera'
         working-directory: app
         run: npm run test:camera-preview
       - name: Open and resave projects with previous editors (Linux)
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && matrix.suite == 'compatibility'
         working-directory: app
         run: xvfb-run -a -s "-screen 0 1600x1100x24" npm run test:project-compatibility
       - name: Open and resave projects with previous editors (macOS Intel)
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && matrix.suite == 'compatibility'
         working-directory: app
         run: npm run test:project-compatibility
       - name: Per-level contentShift and control reload real Electron regression (Linux)
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && matrix.suite == 'compatibility'
         working-directory: app
         run: xvfb-run -a -s "-screen 0 1600x1100x24" npm run test:content-shift
       - name: Per-level contentShift and control reload real Electron regression (macOS Intel)
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && matrix.suite == 'compatibility'
         working-directory: app
         run: npm run test:content-shift
       - name: CargoLine path preview real Electron regression
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && matrix.suite == 'camera'
         working-directory: app
         run: xvfb-run -a -s "-screen 0 1600x1100x24" npm run test:path-preview
       - name: Point placement real Electron regression
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && matrix.suite == 'camera'
         working-directory: app
         run: xvfb-run -a -s "-screen 0 1600x1100x24" npm run test:points
       - name: Entity selection/history real Electron regression
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && matrix.suite == 'camera'
         working-directory: app
         run: xvfb-run -a -s "-screen 0 1600x1000x24" node scripts/run-entity-history-tests.cjs
       - name: Entity selection/history real Electron regression (macOS Intel)
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && matrix.suite == 'camera'
         working-directory: app
         run: node scripts/run-entity-history-tests.cjs
       - name: Auto-chain back references real Electron regression
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && matrix.suite == 'compatibility'
         working-directory: app
         run: xvfb-run -a -s "-screen 0 1600x1000x24" npm run test:entity-chain
       - name: Multi-entity field editor real Electron regression
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && matrix.suite == 'compatibility'
         working-directory: app
         run: xvfb-run -a -s "-screen 0 1600x1100x24" npm run test:entity-multi
       - name: Drawable shapes and color picker real Electron regression
-        if: runner.os == 'Linux'
+        if: runner.os == 'Linux' && matrix.suite == 'notes'
         working-directory: app
         run: xvfb-run -a -s "-screen 0 1600x1100x24" npm run test:drawable-shapes
       - uses: actions/upload-artifact@v4
@@ -223,7 +224,7 @@ jobs:
         # Release installer artifact uploads remain strict/fatal.
         continue-on-error: true
         with:
-          name: entity-runtime-${{ needs.prepare.outputs.version }}-${{ matrix.os }}
+          name: entity-runtime-${{ needs.prepare.outputs.version }}-${{ matrix.os }}-${{ matrix.suite }}
           path: |
             app/test-results/graphic-export
             app/test-results/editor-notes
@@ -314,7 +315,7 @@ jobs:
   macos:
     needs: [prepare, entity-runtime, template-runtime, selection-runtime]
     if: needs.prepare.outputs.should_release == 'true'
-    runs-on: macos-latest
+    runs-on: macos-26-intel
     env:
       SMARTIVE_VERSION: ${{ needs.prepare.outputs.version }}
     steps:
@@ -355,6 +356,11 @@ jobs:
             echo "LDTK-Smartive macOS DMG was not produced"
             exit 1
           fi
+          hdiutil verify "$DMG"
+          for bundle in app/redist/mac-universal/*.app; do
+            binary=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$bundle/Contents/Info.plist")
+            lipo "$bundle/Contents/MacOS/$binary" -verify_arch x86_64 arm64
+          done
           cp "$DMG" dist/
 
       - uses: actions/upload-artifact@v4
