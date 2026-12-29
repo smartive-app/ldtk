@@ -16,7 +16,7 @@ concurrency:
 jobs:
   release:
     if: github.ref == 'refs/heads/master'
-    name: Verify search and cross-canvas layer resizing before v1.0.52 installers
+    name: Verify v1.0.52 on Linux and macOS 26 before packaging
     uses: ./.github/workflows/ldtk-smartive-1.0.0-release.yml
     with:
       force_rebuild: false
