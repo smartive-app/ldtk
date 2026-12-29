@@ -92,6 +92,14 @@
 	height: 2px;
 }
 #mainPanel .resizeWidth::before { width: 2px; height: 36px; }
+/* Prevent opening the tile pop-out or drawing over the map during a resize. */
+#mainPanel .panelEdge.dragging::after {
+	content: "";
+	position: fixed;
+	inset: 0;
+	z-index: 98;
+	cursor: inherit;
+}
 #mainPanel .panelEdge:is(:hover, .dragging) { background: #545d73; }
 #mainPanel .panelEdge:is(:hover, .dragging)::before { background: #ffcc00; }
 

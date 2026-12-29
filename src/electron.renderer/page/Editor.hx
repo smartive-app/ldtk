@@ -3236,6 +3236,7 @@ class Editor extends Page {
 		Tool.clearSelectionMemory();
 		ui.Tileset.clearScrollMemory();
 
+		layerPanel.dispose();
 		App.ME.jBody.off(".client");
 		LevelTimeline.disableDebug();
 

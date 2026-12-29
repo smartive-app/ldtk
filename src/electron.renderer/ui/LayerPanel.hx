@@ -1,6 +1,6 @@
 package ui;
 
-import js.html.PointerEvent;
+import js.html.MouseEvent;
 
 /** Presentation only. Never reorder the project's layers, visibility or shortcut indices. */
 class LayerPanel {
@@ -77,48 +77,62 @@ class LayerPanel {
 		list.style.height = height>0 ? list.style.maxHeight : "auto";
 	}
 
+	var endDrag:Null<Void->Void>;
+
+	public function dispose() {
+		if( endDrag!=null ) endDrag();
+	}
+
 	function bindEdge(edge:js.html.Element, horizontal:Bool) {
 		var id:Settings.UiState = horizontal ? LayerPanelWidth : LayerPanelHeight;
-		var pointer:Null<Int> = null;
-		var start = 0;
-		var size = 0;
-		var changed = false;
-		var pending = false;
-		function position(ev:PointerEvent) return horizontal ? ev.clientX : ev.clientY;
+		var win = js.Browser.window;
+		function position(ev:MouseEvent) return horizontal ? ev.clientX : ev.clientY;
 
-		edge.addEventListener("pointerdown", (ev:PointerEvent)->{
-			if( ev.button!=0 || pointer!=null ) return;
+		edge.addEventListener("mousedown", (ev:MouseEvent)->{
+			if( ev.button!=0 || endDrag!=null ) return;
 			ev.preventDefault();
-			pointer = ev.pointerId;
-			edge.setPointerCapture(ev.pointerId);
-			start = position(ev);
-			size = horizontal ? panel.offsetWidth : list.offsetHeight;
-			changed = false;
+			ev.stopPropagation();
+			var start = position(ev);
+			var size = horizontal ? panel.offsetWidth : list.offsetHeight;
+			var changed = false;
+			var frame:Null<Int> = null;
+
+			function move(e:MouseEvent) {
+				if( position(e)==start && !changed ) return;
+				var next = bounded(size + position(e) - start, horizontal);
+				if( next==(horizontal ? width : height) ) return;
+				if( horizontal ) width = next; else height = next;
+				changed = true;
+				if( frame==null )
+					frame = win.requestAnimationFrame(_->{
+						frame = null;
+						if( !editor.destroyed ) editor.onAppResize();
+					});
+			}
+			function up(e:MouseEvent) {
+				if( e.button!=0 ) return;
+				move(e);
+				endDrag();
+			}
+			endDrag = ()->{
+				win.removeEventListener("mousemove", move, true);
+				win.removeEventListener("mouseup", up, true);
+				win.removeEventListener("blur", endDrag);
+				endDrag = null;
+				if( frame!=null ) win.cancelAnimationFrame(frame);
+				edge.classList.remove("dragging");
+				if( changed && !editor.destroyed ) {
+					settings.setUiStateInt(id, horizontal ? width : height);
+					editor.onAppResize();
+				}
+			};
+
+			// A fast drag can cross the WebGL canvas before the edge follows the mouse.
+			// Listen on the window until release, even if Electron changes the target.
 			edge.classList.add("dragging");
-		});
-		edge.addEventListener("pointermove", (ev:PointerEvent)->{
-			if( ev.pointerId!=pointer ) return;
-			var next = bounded(size + position(ev) - start, horizontal);
-			if( next==(horizontal ? width : height) ) return;
-			if( horizontal ) width = next; else height = next;
-			changed = true;
-			if( !pending ) {
-				pending = true;
-				js.Browser.window.requestAnimationFrame(_->{
-					pending = false;
-					if( !editor.destroyed && pointer!=null )
-						editor.onAppResize();
-				});
-			}
-		});
-		edge.addEventListener("lostpointercapture", (ev:PointerEvent)->{
-			if( ev.pointerId!=pointer ) return;
-			pointer = null;
-			edge.classList.remove("dragging");
-			if( changed && !editor.destroyed ) {
-				settings.setUiStateInt(id, horizontal ? width : height);
-				editor.onAppResize();
-			}
+			win.addEventListener("mousemove", move, true);
+			win.addEventListener("mouseup", up, true);
+			win.addEventListener("blur", endDrag);
 		});
 		edge.addEventListener("dblclick", _->{
 			if( horizontal ) width = 300; else height = 0;
