@@ -101,6 +101,32 @@ jobs:
           echo "Smartive version: $VERSION"
           echo "LDtk JSON compatibility version: $(tr -d '\r\n' < docs/version.txt)"
 
+      # Fail fast before starting the longer regression matrix on two platforms.
+      - uses: krdlab/setup-haxe@v2
+        if: steps.release.outputs.should_release == 'true'
+        with:
+          haxe-version: '4.3.3'
+      - if: steps.release.outputs.should_release == 'true'
+        run: haxe setup.hxml
+      - uses: actions/setup-node@v4
+        if: steps.release.outputs.should_release == 'true'
+        with:
+          node-version: '20'
+      - name: Entity and tile search, layer groups and resize native regression (Linux)
+        if: steps.release.outputs.should_release == 'true'
+        working-directory: app
+        timeout-minutes: 10
+        run: |
+          npm install --no-audit --no-fund
+          xvfb-run -a -s "-screen 0 1600x1100x24" npm run test:palettes
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.release.outputs.should_release == 'true'
+        continue-on-error: true
+        with:
+          name: palette-runtime-${{ steps.release.outputs.version }}
+          path: app/test-results/palettes
+          if-no-files-found: warn
+
   entity-runtime:
     # Run all editor regressions on Linux. The macOS release gate intentionally
     # runs only camera-preview and entity/history smoke checks to avoid repeating
@@ -129,10 +155,6 @@ jobs:
       - name: Install Node dependencies
         working-directory: app
         run: npm install --no-audit --no-fund
-      - name: Entity and tile search, layer groups and resize native regression (Linux)
-        if: runner.os == 'Linux'
-        working-directory: app
-        run: xvfb-run -a -s "-screen 0 1600x1100x24" npm run test:palettes
       - name: Graphic export PNG and SVG native regression (Linux)
         if: runner.os == 'Linux'
         working-directory: app
@@ -208,7 +230,6 @@ jobs:
         with:
           name: entity-runtime-${{ needs.prepare.outputs.version }}-${{ matrix.os }}
           path: |
-            app/test-results/palettes
             app/test-results/graphic-export
             app/test-results/editor-notes
             app/test-results/camera-preview

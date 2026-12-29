@@ -60,6 +60,8 @@ async function test(win) {
     }
     throw Error('Timed out waiting for '+code);
   };
+  // Auto-layer cache rebuilds span several editor frames and temporarily own the mouse.
+  const ready = () => waitFor('!document.querySelector(".window.progress") && !projectCompatibilityFixture.editor().isPaused()');
   await waitFor('!!(globalThis.__ldtk && __ldtk.App.ME && document.querySelector("#page.home"))');
   win.setSize(1440,960);
   win.show(); win.focus(); wc.focus(); wc.setBackgroundThrottling(false);
@@ -98,6 +100,7 @@ async function test(win) {
       crawler:defs.entities[defs.entities.length-1].uid,order:defs.layers.map(ld=>ld.uid)};
   },path.join(tmp,'Palette.ldtk'));
   await waitFor('document.querySelectorAll(".palette.entities li.entity").length===501');
+  await ready();
   const groups = () => run(()=>Array.from(document.querySelectorAll('#layers .layerGroup'),g=>
     [g.dataset.group,Number(g.querySelector('.count').textContent),g.querySelector('button').getAttribute('aria-expanded')]));
   const click = selector => run(s=>{document.querySelector(s).click();}, selector);
@@ -114,12 +117,14 @@ async function test(win) {
     e.ge.emit(__ldtk.enums.GlobalEvent.LayerDefAdded);
     return ld.uid;
   });
+  await ready();
   assert.deepEqual((await groups())[2],['Walls',3,'false']);
   await run(uid=>{
     const e=projectCompatibilityFixture.editor(),defs=e.project.defs;
     defs.removeLayerDef(defs.layers.find(ld=>ld.uid===uid));
     e.ge.emit(__ldtk.enums.GlobalEvent.LayerDefRemoved(uid));
   },added);
+  await ready();
   assert.deepEqual((await groups())[2],['Walls',2,'false']);
   await click('#layers .layer[uid="'+ids.extra+'"]');
   assert.equal(await ev('projectCompatibilityFixture.editor().curLayerDefUid'),ids.extra);
@@ -147,30 +152,37 @@ async function test(win) {
       palette:rect('#mainPaletteWrapper').height,screen:innerWidth};
   });
   const drag=async(selector,dx,dy)=>{
+    await ready();
     const from=await run(s=>{
-      const r=document.querySelector(s).getBoundingClientRect();
-      return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)};
+      const edge=document.querySelector(s),r=edge.getBoundingClientRect();
+      const x=Math.round(r.left+r.width/2),y=Math.round(r.top+r.height/2);
+      const hit=document.elementFromPoint(x,y);
+      if (hit!==edge) throw Error(s+' is covered by '+hit?.outerHTML.slice(0,200));
+      return {x,y};
     },selector);
     const to={x:from.x+dx,y:from.y+dy};
+    win.focus(); wc.focus();
     wc.sendInputEvent({type:'mouseMove',...from});
-    wc.sendInputEvent({type:'mouseDown',...from,button:'left',clickCount:1});
     await delay(100);
+    wc.sendInputEvent({type:'mouseDown',...from,button:'left',clickCount:1});
+    const dragging='document.querySelector('+JSON.stringify(selector)+').classList.contains("dragging")';
+    await waitFor(dragging);
     wc.sendInputEvent({type:'mouseMove',...to,modifiers:['leftButtonDown']});
     await delay(150);
     wc.sendInputEvent({type:'mouseUp',...to,button:'left',clickCount:1});
-    await delay(150);
+    await waitFor('!'+dragging);
+    console.log('Drag',selector,from,to,await size());
   };
-  await delay(450);
   await drag('.panelEdge.resizeWidth',230,0);
   await drag('.panelEdge.resizeHeight',0,200);
   const large=await size();
   assert(large.w>480 && large.h>250 && large.w===large.canvas, JSON.stringify(large));
   win.setSize(900,650);
-  await delay(400);
+  await waitFor('innerWidth<1300 && document.querySelector("#mainPanel").offsetWidth<=innerWidth/2');
   const small=await size();
   assert(small.w<=small.screen/2 && small.palette>0 && small.canvas===small.w,JSON.stringify(small));
   win.setSize(1440,960);
-  await delay(400);
+  await waitFor('document.querySelector("#mainPanel").offsetWidth==='+large.w);
   assert.equal((await size()).w,large.w);
   assert.equal((await size()).h,large.h);
   // Read settings from disk and recreate the page without touching the map file.
@@ -179,6 +191,7 @@ async function test(win) {
     __ldtk.App.ME.settings=new __ldtk.classes.Settings();
     f.install(p);
   });
+  await ready();
   assert.deepEqual((await groups())[2],['Walls',2,'false']);
   assert.equal((await size()).w,large.w);
   assert.equal((await size()).h,large.h);

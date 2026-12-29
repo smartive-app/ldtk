@@ -16,7 +16,7 @@ concurrency:
 jobs:
   release:
     if: github.ref == 'refs/heads/master'
-    name: Palette and layer regressions and v1.0.52 installers
+    name: Validate palette and layer interactions before v1.0.52 installers
     uses: ./.github/workflows/ldtk-smartive-1.0.0-release.yml
     with:
       force_rebuild: false
