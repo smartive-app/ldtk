@@ -1,12 +1,12 @@
 {
 	"name": "ldtk-smartive",
-	"version": "1.0.51",
+	"version": "1.0.52",
 	"private": true,
 	"main": "assets/main.js",
 	"productName": "LDTK-Smartive",
 	"author": "Sebastien Benard",
 	"description": "LDTK-Smartive 2D level editor",
-	"homepage": "https://github.com/RondeI33/ldtk",
+	"homepage": "https://github.com/smartive-app/ldtk",
 	"keywords": [
 		"ldtk",
 		"level-editor",
@@ -48,6 +48,7 @@
 		"test:drawable-shapes": "node scripts/run-drawable-shape-tests.cjs",
 		"test:color-picker": "node scripts/run-color-picker-tests.cjs",
 		"test:release-preflight": "node scripts/run-release-preflight.cjs",
+		"test:palettes": "npm run compile && node scripts/run-palette-layers-tests.cjs",
 		"test:camera-preview": "node scripts/run-camera-preview-tests.cjs",
 		"test:dmg": "node scripts/test-dmg-background.cjs && node --test scripts/test-dmg-detach-retry.cjs",
 		"test:camera-sprite": "node --test scripts/camera-preview-sprite.test.cjs",
@@ -55,7 +56,7 @@
 	},
 	"repository": {
 		"type": "git",
-		"url": "https://github.com/RondeI33/ldtk.git"
+		"url": "https://github.com/smartive-app/ldtk.git"
 	},
 	"dependencies": {
 		"ag-psd": "^31.0.2",

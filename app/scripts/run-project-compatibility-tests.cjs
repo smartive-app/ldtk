@@ -9,8 +9,8 @@ const output = path.join(appDir, 'test-results/project-compatibility');
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'ldtk-project-compat-'));
 const renderer = path.join(appDir, 'assets/js/renderer.js');
 const baselines = [
-  {id: 'smartive-1.0.37', sha: 'bb14476a0320f2fe7ffc83cddbbaf215acd21fa4', remote: 'https://github.com/RondeI33/ldtk.git'},
-  {id: 'smartive-1.0.31', sha: '19d0601a8b874d9414bd0f2eef398778ec5efee5', remote: 'https://github.com/RondeI33/ldtk.git'},
+  {id: 'smartive-1.0.37', sha: 'bb14476a0320f2fe7ffc83cddbbaf215acd21fa4', remote: 'https://github.com/smartive-app/ldtk.git'},
+  {id: 'smartive-1.0.31', sha: '19d0601a8b874d9414bd0f2eef398778ec5efee5', remote: 'https://github.com/smartive-app/ldtk.git'},
   {id: 'stock-1.5.3', sha: '72c75f1abfdc28f58522b858c6a69fe4af6a9522', remote: 'https://github.com/deepnight/ldtk.git'},
 ];
 // Stock 1.5.3 predates API changes in GetText, Modal and Heaps. Compile its

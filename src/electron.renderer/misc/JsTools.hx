@@ -1205,6 +1205,7 @@ class JsTools {
 		m.addClass("singleTilePicker");
 
 		var tp = new ui.Tileset(m.jContent, td, selectMode);
+		tp.enableSearch();
 		tp.useSavedSelections = useSavedSelections;
 		tp.setSelectedTileIds(tileIds);
 		tp.onClickOutOfBounds = m.close;

@@ -8,6 +8,7 @@ class Editor extends Page {
 	public var jInstancePanel(get,never) : J; inline function get_jInstancePanel() return new J("#instancePanel");
 	public var jLayerList(get,never) : J; inline function get_jLayerList() return new J("#layers");
 	public var jPalette(get,never) : J; inline function get_jPalette() return jMainPanel.find("#mainPaletteWrapper");
+	var layerPanel : ui.LayerPanel;
 	var jMouseCoords : js.jquery.JQuery;
 	var jDepths : js.jquery.JQuery;
 	var rotationActionsEnabled : Null<Bool>;
@@ -136,6 +137,7 @@ class Editor extends Page {
 
 		showCanvas();
 		initUI();
+		layerPanel = new ui.LayerPanel(this);
 		updateCanvasSize();
 
 		settings.v.showDetails = true;
@@ -1691,8 +1693,6 @@ class Editor extends Page {
 		}
 
 		jWorldList.show();
-		var w = jMainPanel.width();
-		jWorldList.css("left", w+"px");
 
 
 		var jList = jWorldList.find("ul");
@@ -1984,14 +1984,17 @@ class Editor extends Page {
 			updateLayerList();
 		}
 
+		alignWorldOptions();
+		camera.onWorldModeChange(worldMode, usedMouseWheel);
+	}
+
+	function alignWorldOptions() {
 		// Use the active panel instance, never the first matching DOM
 		// wrapper: closing panels may still await process collection.
 		var jFloatingOptions = jPage.find("#editingOptions, #worldDepths");
 		var panel = worldMode ? ui.Modal.getFirst(ui.modal.panel.WorldPanel) : null;
 		var m = panel==null ? 0. : Math.max(0, panel.getPanelWidth()-jMainPanel.outerWidth());
 		jFloatingOptions.css("margin-left", m+"px");
-
-		camera.onWorldModeChange(worldMode, usedMouseWheel);
 	}
 
 	public function setGrid(v:Bool, notify=true) {
@@ -2861,6 +2864,8 @@ class Editor extends Page {
 	override function onAppResize() {
 		super.onAppResize();
 
+		if( layerPanel!=null ) layerPanel.layout();
+		alignWorldOptions();
 		updateCanvasSize();
 
 		if( bg!=null ) {
@@ -3004,11 +3009,12 @@ class Editor extends Page {
 
 	var heldVisibilitySet = null;
 	public function updateLayerList() {
+		var scroll = jLayerList.scrollTop();
 		jLayerList.empty();
 
 		// List all tags
 		var uiFilterTags = project.defs.getAllTagsFrom(project.defs.layers, false, (ld)->ld.uiFilterTags);
-		if( uiFilterTags.length==0 )
+		if( uiFilterTags.length==0 && settings.hasUiState(LayerUIFilter,project) )
 			settings.deleteUiState(LayerUIFilter, project);
 
 		// Tag filter select
@@ -3082,6 +3088,7 @@ class Editor extends Page {
 			var jLi = App.ME.jBody.find("xml.layer").clone().children().wrapAll("<li/>").parent();
 			jLayerList.append(jLi);
 			jLi.attr("uid",ld.uid);
+			jLi.attr("data-group",ui.LayerPanel.groupName(ld.type));
 			jLi.attr("tags",ld.uiFilterTags.toArray().join(","));
 			jLi.addClass("layer");
 			JsTools.applyListCustomColor(jLi, li.def.uiColor, active);
@@ -3181,6 +3188,8 @@ class Editor extends Page {
 			ui.modal.ContextMenu.attachTo(jLi, false, actions);
 		}
 
+		layerPanel.groupRows();
+		jLayerList.scrollTop(scroll);
 		updateLayerVisibilities();
 	}
 
@@ -3230,8 +3239,10 @@ class Editor extends Page {
 		App.ME.jBody.off(".client");
 		LevelTimeline.disableDebug();
 
-		if( ME==this )
+		if( ME==this ) {
+			js.Browser.document.body.style.removeProperty("--editor-panel-width");
 			ME = null;
+		}
 	}
 
 

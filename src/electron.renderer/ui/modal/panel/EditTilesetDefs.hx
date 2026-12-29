@@ -30,7 +30,7 @@ class EditTilesetDefs extends ui.modal.Panel {
 		});
 
 		// Create quick search
-		search = new ui.QuickSearch( jList );
+		search = new ui.QuickSearch(false, jList );
 		search.jWrapper.appendTo( jContent.find(".search") );
 
 		selectTileset(selectedDef!=null ? selectedDef : project.defs.tilesets[0]);

@@ -1,0 +1,150 @@
+/* One width for the tools, canvas neighbours and the mask on an open editor panel. */
+#page.editor #mainPanel {
+	width: var(--editor-panel-width, 300px);
+	grid-template-columns: minmax(0, 1fr);
+	padding-right: 5px;
+}
+#page.editor #editingOptions,
+#page.editor #worldList { left: var(--editor-panel-width, 300px); }
+#page.editor #worldDepths { left: calc(var(--editor-panel-width, 300px) + 40px); }
+#page.editor #permanentNotifications,
+.window.panel .mask {
+	left: var(--editor-panel-width, 300px);
+	width: calc(100vw - var(--editor-panel-width, 300px));
+}
+#page.editor #mainPanel ul#layers { min-height: min(96px, 30vh); }
+#page.editor #mainPanel ul#layers > li.layer {
+	grid-template-columns: min-content min-content minmax(0, 1fr) min-content;
+}
+#page.editor #mainPanel ul#layers > li.layerFolded { display: none; }
+#page.editor #mainPanel ul#layers > li.layerGroup {
+	display: block;
+	padding: 0;
+	margin: 1px 0;
+	background: #181c23;
+}
+#layers > li.layerGroup button {
+	width: 100%;
+	display: grid;
+	grid-template-columns: 10px auto minmax(0, 1fr) auto;
+	gap: 7px;
+	align-items: center;
+	box-sizing: border-box;
+	padding: 4px 8px;
+	height: 26px;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	color: #c1cfeb;
+	font: bold 12px Roboto, sans-serif;
+	text-align: left;
+	text-transform: none;
+	text-shadow: none;
+	box-shadow: none;
+}
+#layers > li.layerGroup button::before {
+	content: "";
+	width: 0;
+	border: 4px solid transparent;
+	border-left: 6px solid currentColor;
+	transform-origin: 3px center;
+}
+#layers > li.layerGroup button[aria-expanded=true]::before { transform: rotate(90deg); }
+#layers > li.layerGroup button[aria-expanded=true] .current { visibility: hidden; }
+#layers > li.layerGroup .current {
+	color: #ffcc00;
+	font-weight: normal;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+#layers > li.layerGroup .count {
+	min-width: 20px;
+	padding: 1px 4px;
+	border-radius: 9px;
+	background: #343c4b;
+	text-align: center;
+	font-size: 11px;
+}
+#layers > li.layerGroup button:is(:hover, :focus-visible) { color: white; background: #394357; }
+
+#mainPanel .panelEdge {
+	display: grid;
+	place-items: center;
+	background: #171b21;
+	touch-action: none;
+	cursor: ns-resize;
+	height: 8px;
+}
+#mainPanel .resizeWidth {
+	position: absolute;
+	top: 0;
+	right: 0;
+	height: 100%;
+	width: 5px;
+	cursor: ew-resize;
+}
+#mainPanel .panelEdge::before {
+	content: "";
+	background: #737f9d;
+	border-radius: 2px;
+	width: 36px;
+	height: 2px;
+}
+#mainPanel .resizeWidth::before { width: 2px; height: 36px; }
+#mainPanel .panelEdge:is(:hover, .dragging) { background: #545d73; }
+#mainPanel .panelEdge:is(:hover, .dragging)::before { background: #ffcc00; }
+
+/* Results overlay the atlas without moving its pan/zoom origin. */
+.palette.searchableTiles,
+.window.singleTilePicker .wrapper .content.searchableTiles {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	grid-template-rows: min-content minmax(0, 1fr);
+	align-items: stretch;
+}
+.searchableTiles > .quickSearch { margin: 3px; }
+.searchableTiles > .tileset,
+.searchableTiles > .tileSearchResults { grid-area: 2 / 1; min-height: 0; min-width: 0; }
+.searchableTiles.filteringTiles > .tileset { visibility: hidden; }
+.tileSearchResults {
+	display: grid;
+	grid-template-rows: auto minmax(0, 1fr);
+	background: #1e2229;
+}
+.tileSearchResults > [role=status],
+.palette.entities .noEntityMatches::before {
+	display: block;
+	padding: 6px 10px;
+	color: #c1cfeb;
+	font: 12px Roboto, sans-serif;
+}
+.palette.entities .noEntityMatches::before { content: "No matching entities"; }
+.tileSearchResults .tileHits { overflow-y: auto; overflow-anchor: none; }
+.tileSearchResults .tileHits > div { position: relative; }
+.tileSearchResults button.tileHit {
+	width: 100%;
+	position: absolute;
+	left: 0;
+	display: grid;
+	align-items: center;
+	grid-template-columns: 28px minmax(0, 1fr) min-content;
+	gap: 8px;
+	padding: 3px 8px;
+	box-sizing: border-box;
+	border: none;
+	border-bottom: 1px solid #1e2229;
+	border-radius: 0;
+	text-align: left;
+	text-transform: none;
+	font: 13px Roboto, sans-serif;
+	background: #2e333f;
+	color: #fff;
+	box-shadow: none;
+	text-shadow: none;
+}
+.tileSearchResults .tileHit canvas { background: url(../img/transparency.png); image-rendering: pixelated; }
+.tileSearchResults .tileHit span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tileSearchResults .tileHit small { opacity: .8; }
+.tileSearchResults button.tileHit.current { background: #ffcc00; color: #14171c; }
+.tileSearchResults button.tileHit:hover { outline: 1px solid white; outline-offset: -2px; }

@@ -658,7 +658,7 @@ class GameCameraPreview extends dn.Process {
 		dialog.addParagraph(L.untranslated("Camera framing comes from the Unity snapshot. Runtime damping and transitions are not simulated. The Joshua marker is editor-only and does not change the level file."));
 		new J('<p class="cameraFilePath"/>').text(getSourcePath()).appendTo(dialog.jContent);
 		dialog.addButton("Copy Unity package URL",null,()->{
-			electron.Clipboard.writeText("https://github.com/RondeI33/ldtk.git?path=/unity/com.rondei33.ldtk-smartive-unity-icons#master");
+			electron.Clipboard.writeText("https://github.com/smartive-app/ldtk.git?path=/unity/com.rondei33.ldtk-smartive-unity-icons#master");
 			N.quick("Unity package URL copied");
 		});
 		dialog.addButton("Refresh camera",null,()->{ refreshSource(true); dialog.close(); });

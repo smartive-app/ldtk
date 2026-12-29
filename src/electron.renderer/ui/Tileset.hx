@@ -101,6 +101,27 @@ class Tileset {
 	}
 
 
+	/** Enable search only in selection pickers, never in the tag/custom data editor. */
+	public function enableSearch() {
+		var parent = jWrapper.parent();
+		parent.removeClass("filteringTiles");
+		var search = new TileSearch(parent, tilesetDef, canvas, id->{
+			// A search result denotes exactly one cell, even inside a memorized stamp.
+			setSelectedTileIds([id]);
+			focusOnSelection(true);
+			Editor.ME.ge.emit(ToolValueSelected);
+			onSelect([id],true);
+			onSelectAnything();
+		});
+		var resize = ()->{
+			if( isClosed() ) return;
+			if( viewFitted ) fitView();
+			search.render();
+		};
+		// Track the actual picker, including pop-out, separator and window changes.
+		js.Syntax.code("new ResizeObserver({0}).observe({1})", resize, jWrapper.get(0));
+	}
+
 	inline function getUiStateId(subId:String) : Settings.UiState {
 		return cast "tileset_"+tilesetDef.uid+"_"+subId;
 	}

@@ -1,3 +1,13 @@
+# 1.0.52
+
+## Wyszukiwanie w paletach i wygodniejszy panel warstw
+
+- Wpisz nazwę encji lub jej fragment w polu Search entities. Wyniki zmieniają się podczas pisania, niezależnie od wielkości liter. Wybierz wynik myszą albo zatwierdź pierwszy klawiszem Enter.
+- W palecie tile’i i w oknie wyboru grafiki wyszukuj po tekście z Custom Data, tagu, nazwie tilesetu lub numerze, np. #42. Jeśli tile nie ma nazwy, możesz ją wpisać w Custom Data w edytorze tilesetu. Wyniki mają miniatury. Strzałki i Enter pozwalają wybrać konkretny tile. Esc lub krzyżyk przywraca pełny widok.
+- Lista warstw pokazuje trzy niezależnie zwijane grupy z liczbą warstw. Entities zawiera encje, IntGrids zawiera siatki IntGrid, a Walls łączy Tiles i AutoLayer. Zwinięcie grupy nie zmienia widoczności na mapie. Kolejność rysowania, skróty F1–F10 i edycja kolejności w ustawieniach warstw pozostają bez zmian.
+- Przeciągnij dolną krawędź listy warstw lub prawą krawędź panelu. Dwuklik przywraca domyślny wymiar. Edytor pamięta rozmiar i stan grup po ponownym uruchomieniu, a po zmniejszeniu okna zostawia miejsce na paletę i mapę.
+- Aktualizacje i pobieranie nowych wersji korzystają z repozytorium smartive-app/ldtk. Format projektów LDtk pozostaje bez zmian.
+
 # 1.0.51
 
 ## Priorytety wyświetlania i zaznaczania Entities

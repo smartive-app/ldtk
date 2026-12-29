@@ -241,10 +241,12 @@ class TileTagger extends ui.Tileset {
 					LangJson,
 					(str)->{
 						str = StringTools.trim(str);
+						if( str==tilesetDef.getTileCustomData(tid) || str=="" && !tilesetDef.hasTileCustomData(tid) ) return;
 						if( str.length==0 )
 							tilesetDef.setTileCustomData(tid);
 						else
 							tilesetDef.setTileCustomData(tid, str);
+						Editor.ME.ge.emit(TilesetMetaDataChanged(tilesetDef));
 						refresh();
 					}
 				);
@@ -257,6 +259,7 @@ class TileTagger extends ui.Tileset {
 					true,
 					()->{
 						tilesetDef.setTileCustomData(tid);
+						Editor.ME.ge.emit(TilesetMetaDataChanged(tilesetDef));
 						refresh();
 					}
 				);

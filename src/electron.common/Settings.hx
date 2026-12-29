@@ -48,6 +48,9 @@ enum abstract UiState(String) {
 	var IntGridPaletteColumns;
 	var EntityPaletteColumns;
 	var LayerUIFilter;
+	var LayerGroupCollapsed;
+	var LayerPanelWidth;
+	var LayerPanelHeight;
 	var HideEditorNotes;
 	var ShowEditorNotesInWorld;
 }

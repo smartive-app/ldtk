@@ -73,7 +73,7 @@ class EditEntityDefs extends ui.modal.Panel {
 		jContent.find(".autoChildrenEditor").after( new J('<div class="forkAuthoringEditor"/>') );
 
 		// Create quick search
-		search = new ui.QuickSearch( jContent.find(".entityList ul") );
+		search = new ui.QuickSearch(false, jContent.find(".entityList ul") );
 		search.jWrapper.appendTo( jContent.find(".search") );
 
 		// Select same entity as current client selection

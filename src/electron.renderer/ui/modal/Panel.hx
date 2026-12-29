@@ -26,8 +26,7 @@ class Panel extends ui.Modal {
 		jPanelMask.addClass("panelMask");
 		jPanelMask.prependTo( App.ME.jPage );
 		jPanelMask.offset({ top:mainPanel.find("#layers").offset().top, left:0 });
-		jPanelMask.width(mainPanel.outerWidth());
-		jPanelMask.height( mainPanel.outerHeight() - jPanelMask.offset().top );
+		jPanelMask.css({ width:"var(--editor-panel-width, 300px)", bottom:"0" });
 		jPanelMask.click( function(_) close() );
 
 		dn.Process.resizeAll();

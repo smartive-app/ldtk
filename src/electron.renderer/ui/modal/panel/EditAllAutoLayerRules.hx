@@ -165,6 +165,7 @@ class EditAllAutoLayerRules extends ui.modal.Panel {
 			m.addClass("singleTilePicker");
 
 			var tp = new ui.Tileset(m.jContent, td, TileRectAndClose);
+			tp.enableSearch();
 			tp.useSavedSelections = false;
 			tp.setSelectedRect(rg.icon);
 			tp.onSelectAnything = ()->{

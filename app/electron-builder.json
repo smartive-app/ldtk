@@ -8,7 +8,7 @@
 	"publish": [
 		{
 			"provider": "github",
-			"owner": "RondeI33",
+			"owner": "smartive-app",
 			"repo": "ldtk",
 			"releaseType": "release"
 		}

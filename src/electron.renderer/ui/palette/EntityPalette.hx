@@ -12,6 +12,12 @@ class EntityPalette extends ui.ToolPalette {
 		jContent.addClass("entities");
 	}
 
+	function styleRows(rows:J, ed:data.def.EntityDef, active:Bool) {
+		rows.toggleClass("active", active);
+		rows.css("background-color", active ? makeBgActiveColor(ed.color) : makeBgInactiveColor(ed.color));
+		rows.css("color", active ? "" : makeTextInactiveColor(ed.color));
+	}
+
 	override function doRender() {
 		super.doRender();
 
@@ -32,7 +38,15 @@ class EntityPalette extends ui.ToolPalette {
 		var jTopBar = new J('<div class="bar"/>');
 		jTopBar.prependTo(jContent);
 
-		search = new ui.QuickSearch(jList);
+		search = new ui.QuickSearch(false,jList);
+		search.jSearch.attr("placeholder","Search entities...").attr("aria-label","Search entities");
+		search.jSearch.keydown(ev->{
+			if( ev.key=="Enter" && ev.keyCode!=229 ) {
+				ev.preventDefault();
+				ev.stopPropagation();
+				jList.find("li.entity.searchMatched").first().mousedown();
+			}
+		});
 		search.jWrapper.appendTo(jTopBar);
 
 
@@ -97,22 +111,13 @@ class EntityPalette extends ui.ToolPalette {
 				jLi.attr("data-y", Std.string(y));
 				jLi.addClass("entity");
 				jLi.css( "border-color", C.intToHex(ed.color) );
-				jLi.css("background-color", dn.Col.fromInt(ed.color).toCssRgba(0.4));
 
 				if( ed.doc!=null ) {
 					jLi.attr("tip", "right");
 					Tip.attach(jLi, ed.doc);
 				}
 
-				// State
-				if( ed==tool.curEntityDef ) {
-					jLi.addClass("active");
-					jLi.css( "background-color", makeBgActiveColor(ed.color) );
-				}
-				else {
-					jLi.css( "background-color", makeBgInactiveColor(ed.color) );
-					jLi.css( "color", makeTextInactiveColor(ed.color) );
-				}
+				styleRows(jLi, ed, ed==tool.curEntityDef);
 
 				// Preview and label
 				var jPreview = JsTools.createEntityPreview(Editor.ME.project, ed);
@@ -123,9 +128,17 @@ class EntityPalette extends ui.ToolPalette {
 				jLi.mousedown( function(_) {
 					if( Editor.ME.isPaused() )
 						return;
+					var previous = tool.curEntityDef;
 					tool.selectValue(ed.uid);
-					if( editor.isSpecialToolActive(DrawableShapeTool) ) editor.clearSpecialTool();
-					render();
+					if( editor.isSpecialToolActive(DrawableShapeTool) )
+						editor.clearSpecialTool();
+					else if( jContent.hasClass("withDrawableShape") || data.DrawableShape.isEnabled(ed) )
+						render();
+					else {
+						// Keep the previews and scroll position, including duplicates under different tags.
+						if( previous!=null ) styleRows(jList.find("li.entity.active"), previous, false);
+						styleRows(jList.find('li.entity[data-defUid=${ed.uid}]'), ed, true);
+					}
 				});
 
 				var actions : Array<ui.modal.ContextMenu.ContextAction> = [
@@ -144,9 +157,14 @@ class EntityPalette extends ui.ToolPalette {
 
 		JsTools.parseComponents(jList);
 
-		if( searchMemory!=null )
+		search.onSearch = s->{
+			searchMemory = s;
+			listTargetY = null;
+			jList.scrollTop(0);
+			jList.toggleClass("noEntityMatches", JsTools.cleanUpSearchString(s)!="" && jList.find("li.entity.searchMatched").length==0);
+		};
+		if( searchMemory!=null && searchMemory!="" )
 			search.run(searchMemory);
-		search.onSearch = (s)->searchMemory = s;
 	}
 
 	override function onHide() {
@@ -156,6 +174,17 @@ class EntityPalette extends ui.ToolPalette {
 
 
 	override function onNavigateSelection(dx:Int, dy:Int, pressed:Bool):Bool {
+		if( JsTools.cleanUpSearchString(searchMemory)!="" ) {
+			var hits = jList.find("li.entity.searchMatched");
+			if( hits.length>0 ) {
+				var index = hits.index(hits.filter(".active").first());
+				var step = dy!=0 ? dy : dx;
+				hits.eq(index<0 ? 0 : M.iclamp(index+step,0,hits.length-1)).mousedown();
+				focusOnSelection(true);
+			}
+			return true;
+		}
+
 		// Search current selection position
 		var tool : tool.lt.EntityTool = cast tool;
 		var groupIdx = 0;
@@ -210,7 +239,7 @@ class EntityPalette extends ui.ToolPalette {
 
 		// Focus scroll animation
 		var e = jList.find('[data-defUid=${tool.getSelectedValue()}]');
-		if( e.length>0 ) {
+		if( e.length>0 && !e.hasClass("searchDiscarded") ) {
 			animateListScrolling( e.position().top + e.outerHeight()*0.5 );
 			if( immediate )
 				jList.scrollTop(listTargetY);

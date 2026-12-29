@@ -10,7 +10,7 @@ class TilePalette extends ui.ToolPalette {
 	}
 
 	override function needToPopOut():Bool {
-		return super.needToPopOut() || picker!=null && !picker.isViewFitted();
+		return super.needToPopOut() || picker!=null && !picker.isViewFitted() && jContent.find(".tilesetWrapper:hover").length>0;
 	}
 
 
@@ -19,7 +19,8 @@ class TilePalette extends ui.ToolPalette {
 
 		var tool : tool.lt.TileTool = cast tool;
 		if( tool.curTilesetDef==null ) {
-			jContent.addClass("invalid");
+			picker = null;
+			jContent.removeClass("searchableTiles filteringTiles").addClass("invalid");
 			jContent.append('<div class="warning">'+Lang.t._("This tile layer has no Tileset.")+'</div>');
 			return;
 		}
@@ -29,6 +30,7 @@ class TilePalette extends ui.ToolPalette {
 		// Picker
 		var old = picker;
 		picker = new ui.ts.TileToolPicker(jContent, tool.curTilesetDef, tool, true);
+		picker.enableSearch();
 		if( old!=null )
 			picker.useOldTilesetPos(old);
 		picker.onSelectAnything = ()->updateOptions();
