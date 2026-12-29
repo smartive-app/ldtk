@@ -1,0 +1,119 @@
+name: Complete LDTK-Smartive 1.0.52 on macOS 26 Intel
+
+# One-time recovery for a macos-latest job that never got a machine.
+# Use the original tested commit for the checkout, both artifacts and the release.
+on:
+  push:
+    branches: [master]
+    paths: ['.github/workflows/smartive-1.0.52-macos-recovery.yml']
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: ldtk-smartive-release
+  cancel-in-progress: false
+
+env:
+  SOURCE_SHA: b43780b11c84fb8ba91237cae0a39886107b800a
+  SOURCE_RUN: '52518383118'
+
+jobs:
+  macos:
+    if: github.event.before == 'b43780b11c84fb8ba91237cae0a39886107b800a'
+    runs-on: macos-26-intel
+    steps:
+      - name: Confirm every prior gate and the two installer jobs passed for this exact revision
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run="repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN"
+          gh api "$run" | jq -e --arg sha "$SOURCE_SHA" '
+            .head_sha == $sha and .head_branch == "master" and .event == "push" and
+            .path == ".github/workflows/smartive-1.0.52-build.yml" and .status == "completed"'
+          gh api "$run/jobs" | jq -e '
+            (.jobs | map(select(.conclusion == "success") | .name | split(" / ") | last)) as $passed |
+            (["prepare","template-runtime","selection-runtime","entity-runtime (macos-26-intel)",
+              "entity-runtime (ubuntu-latest)","windows","linux"] - $passed | length == 0) and
+            any(.jobs[]; .id == 162498721664 and .conclusion == "cancelled" and (.steps | length) == 0)'
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          persist-credentials: false
+      - uses: krdlab/setup-haxe@v2
+        with:
+          haxe-version: '4.3.3'
+      - run: haxe setup.hxml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - working-directory: app
+        run: npm install --no-audit --no-fund
+      - name: PSD import runtime smoke test
+        working-directory: app
+        run: npm run test:psd-import
+      - name: Build and verify the universal macOS installer
+        working-directory: app
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          set -euo pipefail
+          npm run pack-macos
+          hdiutil verify redist/LDTK-Smartive-1.0.52-mac-universal.dmg
+          for bundle in redist/mac-universal/*.app; do
+            binary=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$bundle/Contents/Info.plist")
+            lipo "$bundle/Contents/MacOS/$binary" -verify_arch x86_64 arm64
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ldtk-smartive-1.0.52-macos
+          path: app/redist/LDTK-Smartive-1.0.52-mac-universal.dmg
+          if-no-files-found: error
+
+  publish:
+    needs: macos
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE_SHA }}
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ldtk-smartive-1.0.52-macos
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ env.SOURCE_RUN }}
+          github-token: ${{ github.token }}
+          pattern: ldtk-smartive-1.0.52-*
+          merge-multiple: true
+          path: dist
+      - name: Verify the update metadata and publish one stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          test "$(node -p "require('./app/package.json').version")" = 1.0.52
+          win=LDTK-Smartive-1.0.52-win-x64.exe
+          for file in "$win" "$win.blockmap" latest.yml LDTK-Smartive-1.0.52-mac-universal.dmg LDTK-Smartive-1.0.52-linux-x86_64.AppImage; do
+            test -s "dist/$file"
+          done
+          grep -Fxq "path: $win" dist/latest.yml
+          grep -Fxq "sha512: $(openssl dgst -sha512 -binary "dist/$win" | openssl base64 -A)" dist/latest.yml
+          {
+            echo "LDTK-Smartive 1.0.52"
+            echo
+            awk '/^# 1[.]0[.]52$/ { found=1; next } found && /^# / { exit } found { print }' docs/SMARTIVE_CHANGELOG.md
+            echo
+            echo "Compatibility: LDtk JSON format $(tr -d '\r\n' < docs/version.txt)."
+          } > release-notes.md
+          gh release create v1.0.52 dist/* --repo "$GITHUB_REPOSITORY" \
+            --target "$SOURCE_SHA" --title "LDTK-Smartive 1.0.52" \
+            --notes-file release-notes.md --latest
